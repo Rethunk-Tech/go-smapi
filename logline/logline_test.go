@@ -38,59 +38,66 @@ func TestParserHeaderlessFirstLine(t *testing.T) {
 	}
 }
 
+var modsPathCases = map[string]struct {
+	log  string
+	want string
+	ok   bool
+}{
+	"home":     {"SMAPI 4.5.2 with Stardew Valley 1.6.15 on Unix\n[05:00:01 INFO  SMAPI] Mods go here: ~/p/mods\r\n", "~/p/mods", true},
+	"absolute": {"[05:00:01 INFO  SMAPI] Mods go here: /srv/p/mods\n", "/srv/p/mods", true},
+	"windows":  {"[05:00:01 INFO  SMAPI] Mods go here: ~\\AppData\\Roaming\\p\\mods\r\n", "~\\AppData\\Roaming\\p\\mods", true},
+	"a mod":    {"[05:00:01 INFO  Other] Mods go here: /x\n", "", false},
+	"missing":  {"[05:00:01 INFO  SMAPI] hello\n", "", false},
+}
+
 func TestModsPathReadsSMAPIsIntroLine(t *testing.T) {
-	cases := map[string]struct {
-		log  string
-		want string
-		ok   bool
-	}{
-		"home":     {"SMAPI 4.5.2 with Stardew Valley 1.6.15 on Unix\n[05:00:01 INFO  SMAPI] Mods go here: ~/p/mods\r\n", "~/p/mods", true},
-		"absolute": {"[05:00:01 INFO  SMAPI] Mods go here: /srv/p/mods\n", "/srv/p/mods", true},
-		"windows":  {"[05:00:01 INFO  SMAPI] Mods go here: ~\\AppData\\Roaming\\p\\mods\r\n", "~\\AppData\\Roaming\\p\\mods", true},
-		"a mod":    {"[05:00:01 INFO  Other] Mods go here: /x\n", "", false},
-		"missing":  {"[05:00:01 INFO  SMAPI] hello\n", "", false},
-	}
-	for name, c := range cases {
+	for name, c := range modsPathCases {
 		if got, ok := ModsPath(c.log); got != c.want || ok != c.ok {
 			t.Errorf("%s: got %q, %v", name, got, ok)
 		}
 	}
 }
 
+const ownedLog = "[05:00:01 INFO  SMAPI] Mods go here: ~/p/a/mods/\n"
+
+var logOwnedByCases = map[string]struct {
+	log, home, modsDir string
+	want               bool
+}{
+	"profile a wrote the log":                      {ownedLog, "/home/u", "/home/u/p/a/mods", true},
+	"only profile a wrote the log":                 {ownedLog, "/home/u", "/home/u/p/b/mods", false},
+	"only profile a under /home/u wrote the log":   {ownedLog, "/home/v", "/home/u/p/a/mods", false},
+	"an absolute path compares as written":         {"[05:00:01 INFO  SMAPI] Mods go here: /srv/a\n", "/home/u", "/srv/a", true},
+	"a log without the line belongs to no profile": {"[05:00:01 INFO  SMAPI] hello\n", "/home/u", "/home/u/p/a/mods", false},
+}
+
 func TestLogOwnedByExpandsHome(t *testing.T) {
-	log := "[05:00:01 INFO  SMAPI] Mods go here: ~/p/a/mods/\n"
-	if !LogOwnedBy(log, "/home/u", "/home/u/p/a/mods") {
-		t.Error("profile a wrote the log")
-	}
-	if LogOwnedBy(log, "/home/u", "/home/u/p/b/mods") || LogOwnedBy(log, "/home/v", "/home/u/p/a/mods") {
-		t.Error("only profile a under /home/u wrote the log")
-	}
-	if !LogOwnedBy("[05:00:01 INFO  SMAPI] Mods go here: /srv/a\n", "/home/u", "/srv/a") {
-		t.Error("an absolute path compares as written")
-	}
-	if LogOwnedBy("[05:00:01 INFO  SMAPI] hello\n", "/home/u", "/home/u/p/a/mods") {
-		t.Error("a log without the line belongs to no profile")
+	for name, c := range logOwnedByCases {
+		if got := LogOwnedBy(c.log, c.home, c.modsDir); got != c.want {
+			t.Errorf("%s: LogOwnedBy = %v, want %v", name, got, c.want)
+		}
 	}
 }
 
+var loadedSaveCases = map[string]struct {
+	log  string
+	want string
+	ok   bool
+}{
+	"plain":      {"[05:00:01 INFO  SMAPI] loaded save 'Spring'\n", "Spring", true},
+	"context":    {"[05:00:01 INFO  SMAPI] Context: loaded save 'Farm_123'\n", "Farm_123", true},
+	"apostrophe": {"[05:00:01 INFO  SMAPI] Context: loaded save 'O'Brien_123'.\n", "O'Brien_123", true},
+	"case":       {"[05:00:01 INFO  SMAPI] Loaded Save 'Valley'\n", "Valley", true},
+	"last":       {"[05:00:01 INFO  SMAPI] loaded save 'One'\n[05:00:02 INFO  SMAPI] loaded save 'Two'\n", "Two", true},
+	"other":      {"[05:00:01 INFO  Other] loaded save 'Nope'\n", "", false},
+	"missing":    {"[05:00:01 INFO  SMAPI] hello\n", "", false},
+	"continue":   {"[05:00:01 INFO  SMAPI] loaded save 'Keep'\n   at Foo()\n", "Keep", true},
+	"reloaded":   {"[05:00:01 INFO  SMAPI] reloaded save 'Nope'\n", "", false},
+	"cont-line":  {"[05:00:01 INFO  SMAPI] Failed:\nloaded save 'Cont'\n", "", false},
+}
+
 func TestLoadedSaveLastSMAPIMatch(t *testing.T) {
-	cases := map[string]struct {
-		log  string
-		want string
-		ok   bool
-	}{
-		"plain":      {"[05:00:01 INFO  SMAPI] loaded save 'Spring'\n", "Spring", true},
-		"context":    {"[05:00:01 INFO  SMAPI] Context: loaded save 'Farm_123'\n", "Farm_123", true},
-		"apostrophe": {"[05:00:01 INFO  SMAPI] Context: loaded save 'O'Brien_123'.\n", "O'Brien_123", true},
-		"case":       {"[05:00:01 INFO  SMAPI] Loaded Save 'Valley'\n", "Valley", true},
-		"last":       {"[05:00:01 INFO  SMAPI] loaded save 'One'\n[05:00:02 INFO  SMAPI] loaded save 'Two'\n", "Two", true},
-		"other":      {"[05:00:01 INFO  Other] loaded save 'Nope'\n", "", false},
-		"missing":    {"[05:00:01 INFO  SMAPI] hello\n", "", false},
-		"continue":   {"[05:00:01 INFO  SMAPI] loaded save 'Keep'\n   at Foo()\n", "Keep", true},
-		"reloaded":   {"[05:00:01 INFO  SMAPI] reloaded save 'Nope'\n", "", false},
-		"cont-line":  {"[05:00:01 INFO  SMAPI] Failed:\nloaded save 'Cont'\n", "", false},
-	}
-	for name, c := range cases {
+	for name, c := range loadedSaveCases {
 		if got, ok := LoadedSave(c.log); got != c.want || ok != c.ok {
 			t.Errorf("%s: got %q, %v", name, got, ok)
 		}

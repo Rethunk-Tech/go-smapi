@@ -51,11 +51,9 @@ func FuzzLoadedSave(f *testing.F) {
 	f.Add("[12:00:00 INFO  Other] loaded save 'Nope'\n[12:00:00 INFO  SMAPI] loaded save 'Yes'\n")
 	f.Add("loaded save 'Bare'\n")
 	f.Add("")
-	f.Add("[05:00:01 INFO  SMAPI] Context: loaded save 'O'Brien_123'.\n")
-	f.Add("[05:00:01 INFO  SMAPI] Loaded Save 'Valley'\n")
-	f.Add("[05:00:01 INFO  SMAPI] loaded save 'Keep'\n   at Foo()\n")
-	f.Add("[05:00:01 INFO  SMAPI] reloaded save 'Nope'\n")
-	f.Add("[05:00:01 INFO  SMAPI] Failed:\nloaded save 'Cont'\n")
+	for _, c := range loadedSaveCases {
+		f.Add(c.log)
+	}
 	f.Fuzz(func(t *testing.T, log string) {
 		folder, ok := LoadedSave(log)
 		if ok != (folder != "") {
@@ -65,14 +63,12 @@ func FuzzLoadedSave(f *testing.F) {
 }
 
 func FuzzModsPath(f *testing.F) {
-	f.Add("SMAPI 4.5.2 with Stardew Valley 1.6.15 on Unix\n[05:00:01 INFO  SMAPI] Mods go here: ~/p/mods\r\n")
-	f.Add("[05:00:01 INFO  SMAPI] Mods go here: /srv/p/mods\n")
-	f.Add("[05:00:01 INFO  SMAPI] Mods go here: ~\\AppData\\Roaming\\p\\mods\r\n")
-	f.Add("[05:00:01 INFO  Other] Mods go here: /x\n")
-	f.Add("[05:00:01 INFO  SMAPI] hello\n")
 	f.Add("[19.43.46 INFO  SMAPI] Mods go here: ~/Mods\n")
 	f.Add("[05:00:01 INFO  SMAPI] Mods go here: \n")
 	f.Add("")
+	for _, c := range modsPathCases {
+		f.Add(c.log)
+	}
 	f.Fuzz(func(t *testing.T, log string) {
 		path, ok := ModsPath(log)
 		if ok != (path != "") {
@@ -82,11 +78,11 @@ func FuzzModsPath(f *testing.F) {
 }
 
 func FuzzLogOwnedBy(f *testing.F) {
-	f.Add("[05:00:01 INFO  SMAPI] Mods go here: ~/p/a/mods/\n", "/home/u", "/home/u/p/a/mods")
-	f.Add("[05:00:01 INFO  SMAPI] Mods go here: /srv/a\n", "/home/u", "/srv/a")
-	f.Add("[05:00:01 INFO  SMAPI] hello\n", "/home/u", "/home/u/p/a/mods")
 	f.Add("[05:00:01 INFO  SMAPI] Mods go here: ~/../etc\n", "/home/u", "/etc")
 	f.Add("[05:00:01 INFO  SMAPI] Mods go here: ~/p/mods\n", "/home/u", "/home/u/p/mods/../secret")
+	for _, c := range logOwnedByCases {
+		f.Add(c.log, c.home, c.modsDir)
+	}
 	f.Fuzz(func(t *testing.T, log, home, modsDir string) {
 		owned := LogOwnedBy(log, home, modsDir)
 		path, ok := ModsPath(log)

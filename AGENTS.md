@@ -2,11 +2,6 @@
 
 Package `smapi` reads SMAPI `manifest.json` files and computes the load order SMAPI's mod resolver would. Package `logline` parses SMAPI log text. It imports `go-lenientjson` for Json.NET-style leniency, `go-semverish` for SMAPI version order, `go-github` for repo-name validation and `go-safefs` for log path comparison, and does no file or network I/O. Mod ids are plain `UniqueID` strings; a caller with its own id type maps at the boundary.
 
-## Gate
-
-`gate` is the command. Each override in `.gate.toml` is there because a runner
-cannot resolve that check from PATH.
-
 ## Shape
 
 - `Parse` is the single path from bytes to a `Manifest`; `RewriteDependencies` goes through it first, so only a manifest `Parse` accepts is ever rewritten. Both read the object through `readObject`, which carries the curly-quote retry SMAPI makes.

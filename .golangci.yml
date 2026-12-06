@@ -4,6 +4,7 @@ version: "2"
 linters:
   # canon go-golangci-lint-00002
   default: standard
+  disable: []
   enable:
     - asasalint
     - bidichk
@@ -65,9 +66,6 @@ linters:
         linters:
           - gocognit
   settings:
-    # canon go-golangci-lint-00017
-    gocognit:
-      min-complexity: 30
     # canon go-golangci-lint-00008
     govet:
       enable-all: true
@@ -92,6 +90,7 @@ linters:
       replace-local: true
     # canon go-golangci-lint-00009
     gocritic:
+      disabled-checks: []
       disabled-tags:
         - experimental
         - opinionated
@@ -103,6 +102,9 @@ linters:
         - fmt.Fprint
         - fmt.Fprintf
         - fmt.Fprintln
+    # canon go-golangci-lint-00017
+    gocognit:
+      min-complexity: 30
     # canon go-golangci-lint-00016
     usetesting:
       context-background: true
@@ -114,6 +116,10 @@ linters:
     nolintlint:
       require-explanation: true
       require-specific: true
+
+# canon go-golangci-lint-00002
+run:
+  tests: true
 
 # canon go-golangci-lint-00003
 issues:

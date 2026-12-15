@@ -6,6 +6,10 @@ Notable changes to `go-smapi`. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Updated dependencies (go-desktopenv, go-httpkit, go-lenientjson, go-safefs, go-semverish).
+
 ## [0.3.3] - 2026-11-21
 
 ### Fixed
